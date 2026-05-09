@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AttendX — Employee Attendance Management</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link rel="stylesheet" href="style.css" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            primary: { 50:'#eef2ff',100:'#e0e7ff',200:'#c7d2fe',300:'#a5b4fc',400:'#818cf8',500:'#6366f1',600:'#4f46e5',700:'#4338ca',800:'#3730a3',900:'#312e81' },
+            accent:  { 400:'#fb923c',500:'#f97316',600:'#ea580c' },
+          }
+        }
+      }
+    }
+  </script>
+</head>
+<body class="bg-slate-50 dark:bg-slate-900 font-sans transition-colors duration-300">
+
+<!-- ═══════════════════════════════════════════ LOGIN PAGE ═══════════════════════════════════════════ -->
+<div id="page-login" class="page active min-h-screen flex items-center justify-center relative overflow-hidden login-bg">
+  <!-- Animated blobs -->
+  <div class="blob blob-1"></div>
+  <div class="blob blob-2"></div>
+  <div class="blob blob-3"></div>
+
+  <div class="glass-card w-full max-w-md mx-4 p-10 rounded-3xl shadow-2xl relative z-10 animate-fadein">
+    <!-- Logo -->
+    <div class="flex flex-col items-center mb-8">
+      <div class="logo-ring mb-4">
+        <i class="fa-solid fa-fingerprint text-white text-4xl"></i>
+      </div>
+      <h1 class="text-3xl font-black text-white tracking-tight">AttendX</h1>
+      <p class="text-white/60 text-sm mt-1">HR Attendance Intelligence Platform</p>
+    </div>
+
+    <!-- Form -->
+    <form onsubmit="handleLogin(event)" class="space-y-5">
+      <div class="input-group">
+        <i class="fa-solid fa-envelope input-icon"></i>
+        <input id="login-email" type="email" placeholder="Email address" class="glass-input" value="admin@attendx.io" required />
+      </div>
+      <div class="input-group">
+        <i class="fa-solid fa-lock input-icon"></i>
+        <input id="login-password" type="password" placeholder="Password" class="glass-input" value="••••••••" required />
+        <button type="button" class="eye-toggle" onclick="togglePass()"><i class="fa-solid fa-eye text-white/40"></i></button>
+      </div>
+
+      <div class="flex items-center justify-between text-sm text-white/60">
+        <label class="flex items-center gap-2 cursor-pointer">
+          <input type="checkbox" class="rounded accent-indigo-400" checked />Remember me
+        </label>
+        <a href="#" class="hover:text-white transition">Forgot password?</a>
+      </div>
+
+      <button type="submit" class="btn-login w-full py-3.5 rounded-xl font-bold text-white text-base mt-2 flex items-center justify-center gap-2">
+        <span id="login-text">Sign In</span>
+        <div id="login-spinner" class="hidden spinner-sm"></div>
+      </button>
+    </form>
+
+    <div class="mt-6 grid grid-cols-2 gap-3">
+      <button onclick="quickLogin('admin')" class="glass-btn text-white/70 text-xs py-2 rounded-lg hover:text-white transition">
+        <i class="fa-solid fa-user-shield mr-1"></i>Admin Demo
+      </button>
+      <button onclick="quickLogin('employee')" class="glass-btn text-white/70 text-xs py-2 rounded-lg hover:text-white transition">
+        <i class="fa-solid fa-user mr-1"></i>Employee Demo
+      </button>
+    </div>
+
+    <p class="text-center text-white/30 text-xs mt-6">© 2025 AttendX · All rights reserved</p>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════ MAIN APP SHELL ═══════════════════════════════════════════ -->
+<div id="page-app" class="page hidden flex h-screen overflow-hidden">
+
+  <!-- SIDEBAR -->
+  <aside id="sidebar" class="sidebar w-64 flex-shrink-0 flex flex-col h-full z-30">
+    <!-- Brand -->
+    <div class="sidebar-brand flex items-center gap-3 px-6 py-5 border-b border-white/10">
+      <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-400 to-purple-600 flex items-center justify-center shadow-lg flex-shrink-0">
+        <i class="fa-solid fa-fingerprint text-white text-lg"></i>
+      </div>
+      <span id="sidebar-title" class="text-white font-black text-lg tracking-tight">AttendX</span>
+      <button onclick="toggleSidebar()" class="ml-auto text-white/40 hover:text-white transition lg:hidden">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+
+    <!-- Nav -->
+    <nav class="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
+      <p class="nav-label">MAIN</p>
+      <a href="#" class="nav-item active" onclick="showSection('dashboard',this)">
+        <i class="fa-solid fa-gauge-high nav-icon"></i><span class="nav-text">Dashboard</span>
+      </a>
+      <a href="#" class="nav-item" id="nav-employee-dash" style="display:none" onclick="showSection('employee-dashboard',this)">
+        <i class="fa-solid fa-id-badge nav-icon"></i><span class="nav-text">My Attendance</span>
+      </a>
+
+      <p class="nav-label mt-4">MANAGEMENT</p>
+      <a href="#" class="nav-item" onclick="showSection('employees',this)">
+        <i class="fa-solid fa-users nav-icon"></i><span class="nav-text">Employees</span>
+        <span class="ml-auto badge-count">24</span>
+      </a>
+      <a href="#" class="nav-item" onclick="showSection('offices',this)">
+        <i class="fa-solid fa-building nav-icon"></i><span class="nav-text">Offices</span>
+      </a>
+      <a href="#" class="nav-item" onclick="showSection('reports',this)">
+        <i class="fa-solid fa-chart-bar nav-icon"></i><span class="nav-text">Reports</span>
+      </a>
+
+      <p class="nav-label mt-4">ACCOUNT</p>
+      <a href="#" class="nav-item" onclick="showSection('settings',this)">
+        <i class="fa-solid fa-gear nav-icon"></i><span class="nav-text">Settings</span>
+      </a>
+      <a href="#" class="nav-item" onclick="doLogout()">
+        <i class="fa-solid fa-right-from-bracket nav-icon"></i><span class="nav-text">Logout</span>
+      </a>
+    </nav>
+
+    <!-- User card -->
+    <div class="sidebar-user mx-3 mb-4 p-3 rounded-xl flex items-center gap-3">
+      <img id="sidebar-avatar" src="https://api.dicebear.com/7.x/avataaars/svg?seed=admin" class="w-9 h-9 rounded-full border-2 border-indigo-400" />
+      <div class="overflow-hidden sidebar-user-info">
+        <p id="sidebar-name" class="text-white text-sm font-semibold truncate">Admin User</p>
+        <p id="sidebar-role" class="text-white/40 text-xs truncate">Administrator</p>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN CONTENT -->
+  <div class="flex-1 flex flex-col overflow-hidden">
+
+    <!-- TOP NAVBAR -->
+    <header class="top-nav flex items-center px-6 py-4 gap-4 border-b dark:border-slate-700">
+      <button onclick="toggleSidebar()" class="text-slate-400 hover:text-indigo-500 transition mr-2">
+        <i class="fa-solid fa-bars text-xl"></i>
+      </button>
+
+      <div class="relative flex-1 max-w-xs">
+        <i class="fa-solid fa-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+        <input type="text" placeholder="Search employees, reports…" class="search-input pl-9 pr-4 py-2 rounded-xl text-sm w-full" />
+      </div>
+
+      <div class="ml-auto flex items-center gap-3">
+        <!-- Dark mode -->
+        <button onclick="toggleDark()" class="icon-btn relative" title="Toggle dark mode">
+          <i id="dark-icon" class="fa-solid fa-moon text-slate-500 dark:text-indigo-300"></i>
+        </button>
+        <!-- Notifications -->
+        <button class="icon-btn relative" onclick="toggleNotif()">
+          <i class="fa-solid fa-bell text-slate-500 dark:text-slate-300"></i>
+          <span class="notif-dot"></span>
+        </button>
+        <!-- Notif Dropdown -->
+        <div id="notif-panel" class="notif-panel hidden absolute right-4 top-16 w-80 z-50 rounded-2xl shadow-2xl overflow-hidden">
+          <div class="notif-header px-4 py-3 flex items-center justify-between">
+            <span class="font-bold text-sm">Notifications</span>
+            <span class="text-xs text-indigo-400 cursor-pointer">Mark all read</span>
+          </div>
+          <div class="divide-y dark:divide-slate-700">
+            <div class="notif-item px-4 py-3 flex gap-3 items-start unread">
+              <div class="notif-avatar bg-green-100 dark:bg-green-900/30 text-green-600"><i class="fa-solid fa-check-circle text-xs"></i></div>
+              <div><p class="text-xs font-semibold text-slate-700 dark:text-slate-200">Riya Sharma checked in</p><p class="text-xs text-slate-400">09:02 AM · Today</p></div>
+            </div>
+            <div class="notif-item px-4 py-3 flex gap-3 items-start unread">
+              <div class="notif-avatar bg-red-100 dark:bg-red-900/30 text-red-500"><i class="fa-solid fa-user-xmark text-xs"></i></div>
+              <div><p class="text-xs font-semibold text-slate-700 dark:text-slate-200">Anil Kumar is absent</p><p class="text-xs text-slate-400">08:00 AM · Today</p></div>
+            </div>
+            <div class="notif-item px-4 py-3 flex gap-3 items-start">
+              <div class="notif-avatar bg-indigo-100 dark:bg-indigo-900/30 text-indigo-500"><i class="fa-solid fa-file-alt text-xs"></i></div>
+              <div><p class="text-xs font-semibold text-slate-700 dark:text-slate-200">Monthly report generated</p><p class="text-xs text-slate-400">Yesterday</p></div>
+            </div>
+            <div class="notif-item px-4 py-3 flex gap-3 items-start">
+              <div class="notif-avatar bg-amber-100 dark:bg-amber-900/30 text-amber-500"><i class="fa-solid fa-clock text-xs"></i></div>
+              <div><p class="text-xs font-semibold text-slate-700 dark:text-slate-200">Priya late by 15 min</p><p class="text-xs text-slate-400">Yesterday</p></div>
+            </div>
+          </div>
+          <div class="px-4 py-2 text-center">
+            <a href="#" class="text-xs text-indigo-500 font-semibold">View all notifications</a>
+          </div>
+        </div>
+
+        <!-- Avatar -->
+        <div class="flex items-center gap-2 cursor-pointer group" onclick="showSection('settings', null)">
+          <img id="nav-avatar" src="https://api.dicebear.com/7.x/avataaars/svg?seed=admin" class="w-8 h-8 rounded-full border-2 border-indigo-400 group-hover:border-indigo-300 transition" />
+          <span id="nav-name" class="text-sm font-semibold text-slate-700 dark:text-slate-200 hidden sm:block">Admin</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- PAGE SECTIONS -->
+    <main class="flex-1 overflow-y-auto p-6 dark:bg-slate-900">
+
+      <!-- ── ADMIN DASHBOARD ── -->
+      <section id="section-dashboard" class="section active">
+        <div class="mb-6 flex items-center justify-between flex-wrap gap-3">
+          <div>
+            <h2 class="page-title">Dashboard</h2>
+            <p class="text-slate-400 text-sm" id="dash-date"></p>
+          </div>
+          <button class="btn-primary text-sm px-4 py-2" onclick="showSection('reports',null)">
+            <i class="fa-solid fa-file-export mr-2"></i>Export Report
+          </button>
+        </div>
+
+        <!-- STAT CARDS -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+          <div class="stat-card group">
+            <div class="stat-icon bg-indigo-100 dark:bg-indigo-900/40 text-indigo-600 dark:text-indigo-400"><i class="fa-solid fa-users"></i></div>
+            <div class="mt-4"><p class="stat-label">Total Employees</p><p class="stat-value counter" data-target="124">0</p></div>
+            <p class="stat-change up"><i class="fa-solid fa-arrow-trend-up"></i> +4 this month</p>
+          </div>
+          <div class="stat-card group">
+            <div class="stat-icon bg-green-100 dark:bg-green-900/40 text-green-600 dark:text-green-400"><i class="fa-solid fa-user-check"></i></div>
+            <div class="mt-4"><p class="stat-label">Present Today</p><p class="stat-value counter" data-target="98">0</p></div>
+            <p class="stat-change up"><i class="fa-solid fa-arrow-trend-up"></i> 79% attendance</p>
+          </div>
+          <div class="stat-card group">
+            <div class="stat-icon bg-rose-100 dark:bg-rose-900/40 text-rose-600 dark:text-rose-400"><i class="fa-solid fa-user-xmark"></i></div>
+            <div class="mt-4"><p class="stat-label">Absent Today</p><p class="stat-value counter" data-target="26">0</p></div>
+            <p class="stat-change down"><i class="fa-solid fa-arrow-trend-down"></i> -3 vs yesterday</p>
+          </div>
+          <div class="stat-card group">
+            <div class="stat-icon bg-amber-100 dark:bg-amber-900/40 text-amber-600 dark:text-amber-400"><i class="fa-solid fa-building"></i></div>
+            <div class="mt-4"><p class="stat-label">Total Offices</p><p class="stat-value counter" data-target="6">0</p></div>
+            <p class="stat-change up"><i class="fa-solid fa-circle-check"></i> All active</p>
+          </div>
+        </div>
+
+        <!-- CHART + RECENT CHECK-INS -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
+          <div class="card lg:col-span-2 p-5">
+            <div class="flex items-center justify-between mb-5">
+              <h3 class="font-bold text-slate-700 dark:text-slate-200">Weekly Attendance Overview</h3>
+              <select class="select-sm">
+                <option>This Week</option><option>Last Week</option><option>Last Month</option>
+              </select>
+            </div>
+            <canvas id="weekChart" height="100"></canvas>
+          </div>
+          <div class="card p-5">
+            <h3 class="font-bold text-slate-700 dark:text-slate-200 mb-4">Live Check-Ins</h3>
+            <div class="space-y-3" id="checkin-list">
+              <!-- injected by JS -->
+            </div>
+          </div>
+        </div>
+
+        <!-- ATTENDANCE TABLE -->
+        <div class="card p-5">
+          <div class="flex items-center justify-between mb-4 flex-wrap gap-3">
+            <h3 class="font-bold text-slate-700 dark:text-slate-200">Today's Attendance</h3>
+            <div class="flex gap-2 flex-wrap">
+              <input type="date" class="input-sm" id="att-date" />
+              <button class="btn-outline text-xs px-3 py-1.5"><i class="fa-solid fa-filter mr-1"></i>Filter</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead><tr>
+                <th>Employee</th><th>Department</th><th>Check In</th><th>Check Out</th><th>Hours</th><th>Office</th><th>Status</th>
+              </tr></thead>
+              <tbody id="dash-attendance-tbody"><!-- JS --></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── EMPLOYEE DASHBOARD ── -->
+      <section id="section-employee-dashboard" class="section">
+        <div class="mb-6">
+          <h2 class="page-title">My Attendance</h2>
+          <p class="text-slate-400 text-sm" id="emp-date-line"></p>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
+          <!-- Profile Card -->
+          <div class="card p-6 flex flex-col items-center text-center">
+            <div class="relative">
+              <img id="emp-profile-img" src="https://api.dicebear.com/7.x/avataaars/svg?seed=emp1" class="w-24 h-24 rounded-full border-4 border-indigo-400 shadow-lg" />
+              <span class="absolute bottom-1 right-1 w-4 h-4 bg-green-400 rounded-full border-2 border-white"></span>
+            </div>
+            <h3 id="emp-profile-name" class="font-bold text-slate-700 dark:text-slate-200 mt-3 text-lg">Priya Mehta</h3>
+            <p class="text-slate-400 text-sm">UI/UX Designer · Hyderabad</p>
+            <div class="flex gap-3 mt-4 text-xs">
+              <div class="text-center"><p class="font-bold text-indigo-600 dark:text-indigo-400 text-xl">22</p><p class="text-slate-400">Present</p></div>
+              <div class="w-px bg-slate-200 dark:bg-slate-700"></div>
+              <div class="text-center"><p class="font-bold text-rose-500 text-xl">3</p><p class="text-slate-400">Absent</p></div>
+              <div class="w-px bg-slate-200 dark:bg-slate-700"></div>
+              <div class="text-center"><p class="font-bold text-amber-500 text-xl">1</p><p class="text-slate-400">Late</p></div>
+            </div>
+          </div>
+
+          <!-- Check-In Card -->
+          <div class="card p-6 flex flex-col items-center justify-center text-center">
+            <div class="clock-display" id="live-clock"></div>
+            <p class="text-slate-400 text-sm mb-6" id="live-date-str"></p>
+            <div id="checkin-status-badge" class="status-badge mb-4 status-present">Not Checked In</div>
+            <div class="flex gap-4">
+              <button onclick="doCheckIn()" id="btn-checkin" class="btn-checkin flex-1 py-3 px-6 rounded-xl font-bold text-white">
+                <i class="fa-solid fa-arrow-right-to-bracket mr-2"></i>Check In
+              </button>
+              <button onclick="doCheckOut()" id="btn-checkout" class="btn-checkout flex-1 py-3 px-6 rounded-xl font-bold text-white" disabled>
+                <i class="fa-solid fa-arrow-right-from-bracket mr-2"></i>Check Out
+              </button>
+            </div>
+            <div id="checkin-time-info" class="mt-4 text-sm text-slate-400"></div>
+          </div>
+
+          <!-- Monthly Stats -->
+          <div class="card p-6">
+            <h3 class="font-bold text-slate-700 dark:text-slate-200 mb-4">This Month</h3>
+            <canvas id="empDonut" height="160"></canvas>
+            <div class="grid grid-cols-3 gap-2 mt-4 text-center text-xs">
+              <div><span class="w-2 h-2 inline-block rounded-full bg-indigo-500 mr-1"></span><span class="text-slate-500">Present</span></div>
+              <div><span class="w-2 h-2 inline-block rounded-full bg-rose-500 mr-1"></span><span class="text-slate-500">Absent</span></div>
+              <div><span class="w-2 h-2 inline-block rounded-full bg-amber-400 mr-1"></span><span class="text-slate-500">Late</span></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Monthly Attendance Table -->
+        <div class="card p-5">
+          <h3 class="font-bold text-slate-700 dark:text-slate-200 mb-4">Monthly Attendance Log</h3>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead><tr><th>Date</th><th>Day</th><th>Check In</th><th>Check Out</th><th>Hours</th><th>Status</th></tr></thead>
+              <tbody id="monthly-att-tbody"><!-- JS --></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── EMPLOYEES ── -->
+      <section id="section-employees" class="section">
+        <div class="mb-6 flex items-center justify-between flex-wrap gap-3">
+          <div>
+            <h2 class="page-title">Employee Management</h2>
+            <p class="text-slate-400 text-sm">Manage your workforce</p>
+          </div>
+          <button class="btn-primary text-sm px-4 py-2" onclick="openAddEmpModal()">
+            <i class="fa-solid fa-plus mr-2"></i>Add Employee
+          </button>
+        </div>
+
+        <!-- Filters -->
+        <div class="card p-4 mb-5 flex flex-wrap gap-3 items-center">
+          <div class="relative flex-1 min-w-[200px]">
+            <i class="fa-solid fa-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+            <input type="text" placeholder="Search by name, email, department…" class="search-input pl-8 pr-4 py-2 text-sm w-full" oninput="filterEmployees(this.value)" />
+          </div>
+          <select class="input-sm" onchange="filterEmpDept(this.value)">
+            <option value="">All Departments</option>
+            <option>Engineering</option><option>Design</option><option>HR</option><option>Marketing</option><option>Finance</option>
+          </select>
+          <select class="input-sm">
+            <option>All Status</option><option>Active</option><option>Inactive</option>
+          </select>
+        </div>
+
+        <div class="card p-0 overflow-hidden">
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead><tr>
+                <th>Employee</th><th>Employee ID</th><th>Department</th><th>Office</th><th>Join Date</th><th>Status</th><th>Actions</th>
+              </tr></thead>
+              <tbody id="employees-tbody"><!-- JS --></tbody>
+            </table>
+          </div>
+          <div class="px-5 py-3 flex items-center justify-between border-t dark:border-slate-700 text-sm text-slate-500">
+            <span>Showing 1–10 of 124 employees</span>
+            <div class="flex gap-1">
+              <button class="pagination-btn">«</button>
+              <button class="pagination-btn active">1</button>
+              <button class="pagination-btn">2</button>
+              <button class="pagination-btn">3</button>
+              <button class="pagination-btn">»</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── OFFICES ── -->
+      <section id="section-offices" class="section">
+        <div class="mb-6 flex items-center justify-between flex-wrap gap-3">
+          <div>
+            <h2 class="page-title">Office Locations</h2>
+            <p class="text-slate-400 text-sm">Manage geo-fenced office zones</p>
+          </div>
+          <button class="btn-primary text-sm px-4 py-2" onclick="openAddOfficeModal()">
+            <i class="fa-solid fa-plus mr-2"></i>Add Office
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5" id="offices-grid"><!-- JS --></div>
+      </section>
+
+      <!-- ── REPORTS ── -->
+      <section id="section-reports" class="section">
+        <div class="mb-6 flex items-center justify-between flex-wrap gap-3">
+          <div>
+            <h2 class="page-title">Attendance Reports</h2>
+            <p class="text-slate-400 text-sm">Analytics & export</p>
+          </div>
+          <button class="btn-primary text-sm px-4 py-2" onclick="fakeDownload()">
+            <i class="fa-solid fa-download mr-2"></i>Download Report
+          </button>
+        </div>
+
+        <!-- Filters -->
+        <div class="card p-4 mb-5 flex flex-wrap gap-3 items-center">
+          <div class="flex items-center gap-2 text-sm text-slate-500 dark:text-slate-400"><i class="fa-solid fa-calendar-days text-indigo-500"></i>From:</div>
+          <input type="date" class="input-sm" value="2025-05-01" />
+          <div class="text-sm text-slate-400">To:</div>
+          <input type="date" class="input-sm" value="2025-05-31" />
+          <select class="input-sm">
+            <option>All Departments</option><option>Engineering</option><option>Design</option><option>HR</option>
+          </select>
+          <select class="input-sm">
+            <option>All Offices</option><option>Mumbai HQ</option><option>Bangalore Tech</option>
+          </select>
+          <button class="btn-primary text-xs px-4 py-2">Apply Filter</button>
+        </div>
+
+        <!-- Charts -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+          <div class="card p-5">
+            <h3 class="font-bold text-slate-700 dark:text-slate-200 mb-4">Monthly Attendance Trend</h3>
+            <canvas id="reportLineChart" height="130"></canvas>
+          </div>
+          <div class="card p-5">
+            <h3 class="font-bold text-slate-700 dark:text-slate-200 mb-4">Department Attendance Rate</h3>
+            <canvas id="reportBarChart" height="130"></canvas>
+          </div>
+        </div>
+
+        <!-- Report Table -->
+        <div class="card p-5">
+          <h3 class="font-bold text-slate-700 dark:text-slate-200 mb-4">Detailed Attendance Report</h3>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead><tr>
+                <th>Employee</th><th>Department</th><th>Total Days</th><th>Present</th><th>Absent</th><th>Late</th><th>% Attendance</th><th>Status</th>
+              </tr></thead>
+              <tbody id="report-tbody"><!-- JS --></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── SETTINGS ── -->
+      <section id="section-settings" class="section">
+        <div class="mb-6">
+          <h2 class="page-title">Settings</h2>
+          <p class="text-slate-400 text-sm">Configure your preferences</p>
+        </div>
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div class="lg:col-span-1">
+            <div class="card p-6 flex flex-col items-center text-center">
+              <div class="relative">
+                <img id="settings-avatar" src="https://api.dicebear.com/7.x/avataaars/svg?seed=admin" class="w-24 h-24 rounded-full border-4 border-indigo-400 shadow-lg mb-3" />
+                <button class="absolute bottom-2 right-0 w-8 h-8 bg-indigo-500 rounded-full text-white text-xs flex items-center justify-center shadow"><i class="fa-solid fa-camera"></i></button>
+              </div>
+              <h3 id="settings-name" class="font-bold text-slate-700 dark:text-slate-200 text-lg">Admin User</h3>
+              <p id="settings-role" class="text-slate-400 text-sm">Administrator</p>
+              <div class="mt-4 w-full text-left space-y-2">
+                <div class="flex justify-between text-sm"><span class="text-slate-400">Employee ID</span><span class="font-medium text-slate-700 dark:text-slate-300">ATX-001</span></div>
+                <div class="flex justify-between text-sm"><span class="text-slate-400">Department</span><span class="font-medium text-slate-700 dark:text-slate-300">Management</span></div>
+                <div class="flex justify-between text-sm"><span class="text-slate-400">Office</span><span class="font-medium text-slate-700 dark:text-slate-300">Mumbai HQ</span></div>
+              </div>
+            </div>
+          </div>
+          <div class="lg:col-span-2 space-y-5">
+            <div class="card p-6">
+              <h3 class="font-bold text-slate-700 dark:text-slate-200 mb-4"><i class="fa-solid fa-user-pen text-indigo-500 mr-2"></i>Personal Information</h3>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div><label class="form-label">Full Name</label><input class="form-input" value="Admin User" /></div>
+                <div><label class="form-label">Email</label><input class="form-input" value="admin@attendx.io" /></div>
+                <div><label class="form-label">Phone</label><input class="form-input" value="+91 9876543210" /></div>
+                <div><label class="form-label">Designation</label><input class="form-input" value="System Administrator" /></div>
+              </div>
+              <button class="btn-primary text-sm px-4 py-2 mt-4">Save Changes</button>
+            </div>
+            <div class="card p-6">
+              <h3 class="font-bold text-slate-700 dark:text-slate-200 mb-4"><i class="fa-solid fa-shield-halved text-indigo-500 mr-2"></i>Security</h3>
+              <div class="space-y-3">
+                <div><label class="form-label">Current Password</label><input type="password" class="form-input" placeholder="••••••••" /></div>
+                <div><label class="form-label">New Password</label><input type="password" class="form-input" placeholder="••••••••" /></div>
+              </div>
+              <button class="btn-outline text-sm px-4 py-2 mt-4">Change Password</button>
+            </div>
+            <div class="card p-6">
+              <h3 class="font-bold text-slate-700 dark:text-slate-200 mb-4"><i class="fa-solid fa-sliders text-indigo-500 mr-2"></i>Preferences</h3>
+              <div class="space-y-3">
+                <div class="flex items-center justify-between">
+                  <div><p class="text-sm font-medium text-slate-700 dark:text-slate-200">Dark Mode</p><p class="text-xs text-slate-400">Switch theme</p></div>
+                  <button onclick="toggleDark()" class="toggle-switch" id="dark-toggle">
+                    <span class="toggle-knob"></span>
+                  </button>
+                </div>
+                <div class="flex items-center justify-between">
+                  <div><p class="text-sm font-medium text-slate-700 dark:text-slate-200">Email Notifications</p><p class="text-xs text-slate-400">Daily attendance digest</p></div>
+                  <button class="toggle-switch on"><span class="toggle-knob"></span></button>
+                </div>
+                <div class="flex items-center justify-between">
+                  <div><p class="text-sm font-medium text-slate-700 dark:text-slate-200">SMS Alerts</p><p class="text-xs text-slate-400">Late / absent alerts</p></div>
+                  <button class="toggle-switch"><span class="toggle-knob"></span></button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+</div>
+
+<!-- ═══ MODALS ═══ -->
+
+<!-- Add Employee Modal -->
+<div id="modal-add-emp" class="modal-overlay hidden" onclick="closeModal('modal-add-emp',event)">
+  <div class="modal-box" onclick="event.stopPropagation()">
+    <div class="flex items-center justify-between mb-5">
+      <h3 class="font-black text-lg text-slate-700 dark:text-slate-200">Add New Employee</h3>
+      <button onclick="closeModal('modal-add-emp')" class="text-slate-400 hover:text-red-500 transition"><i class="fa-solid fa-xmark text-xl"></i></button>
+    </div>
+    <div class="grid grid-cols-2 gap-4">
+      <div class="col-span-2 flex items-center gap-4 mb-2">
+        <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=new" class="w-16 h-16 rounded-full border-2 border-indigo-300" />
+        <button class="btn-outline text-xs px-3 py-1.5"><i class="fa-solid fa-upload mr-1"></i>Upload Photo</button>
+      </div>
+      <div><label class="form-label">First Name</label><input class="form-input" placeholder="Raj" /></div>
+      <div><label class="form-label">Last Name</label><input class="form-input" placeholder="Sharma" /></div>
+      <div><label class="form-label">Email</label><input class="form-input" placeholder="raj@company.com" /></div>
+      <div><label class="form-label">Phone</label><input class="form-input" placeholder="+91 9999999999" /></div>
+      <div><label class="form-label">Department</label>
+        <select class="form-input"><option>Engineering</option><option>Design</option><option>HR</option><option>Marketing</option><option>Finance</option></select>
+      </div>
+      <div><label class="form-label">Office</label>
+        <select class="form-input"><option>Mumbai HQ</option><option>Bangalore Tech</option><option>Delhi NCR</option><option>Hyderabad Hub</option></select>
+      </div>
+      <div><label class="form-label">Join Date</label><input type="date" class="form-input" /></div>
+      <div><label class="form-label">Designation</label><input class="form-input" placeholder="Software Engineer" /></div>
+    </div>
+    <div class="flex gap-3 mt-5">
+      <button onclick="fakeAddEmployee()" class="btn-primary flex-1 py-2.5">Add Employee</button>
+      <button onclick="closeModal('modal-add-emp')" class="btn-outline flex-1 py-2.5">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add Office Modal -->
+<div id="modal-add-office" class="modal-overlay hidden" onclick="closeModal('modal-add-office',event)">
+  <div class="modal-box" onclick="event.stopPropagation()">
+    <div class="flex items-center justify-between mb-5">
+      <h3 class="font-black text-lg text-slate-700 dark:text-slate-200">Add New Office</h3>
+      <button onclick="closeModal('modal-add-office')" class="text-slate-400 hover:text-red-500 transition"><i class="fa-solid fa-xmark text-xl"></i></button>
+    </div>
+    <div class="space-y-4">
+      <div><label class="form-label">Office Name</label><input class="form-input" placeholder="Mumbai HQ" /></div>
+      <div><label class="form-label">Address</label><input class="form-input" placeholder="Bandra Kurla Complex, Mumbai" /></div>
+      <div class="grid grid-cols-2 gap-4">
+        <div><label class="form-label">Latitude</label><input class="form-input" placeholder="19.0596" /></div>
+        <div><label class="form-label">Longitude</label><input class="form-input" placeholder="72.8656" /></div>
+      </div>
+      <div><label class="form-label">Geo-fence Radius (meters)</label>
+        <input type="range" min="50" max="500" value="200" class="w-full accent-indigo-500" oninput="document.getElementById('radius-val').textContent=this.value+'m'" />
+        <p class="text-xs text-indigo-500 font-semibold mt-1" id="radius-val">200m</p>
+      </div>
+      <div><label class="form-label">Capacity</label><input class="form-input" placeholder="250" type="number" /></div>
+    </div>
+    <div class="flex gap-3 mt-5">
+      <button onclick="fakeAddOffice()" class="btn-primary flex-1 py-2.5">Add Office</button>
+      <button onclick="closeModal('modal-add-office')" class="btn-outline flex-1 py-2.5">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div id="toast" class="toast hidden">
+  <i id="toast-icon" class="fa-solid fa-circle-check text-green-400 text-lg"></i>
+  <span id="toast-msg">Action completed</span>
+</div>
+
+<!-- Loading overlay -->
+<div id="loading-overlay" class="fixed inset-0 bg-indigo-900/80 backdrop-blur-sm z-[999] flex items-center justify-center hidden">
+  <div class="flex flex-col items-center gap-4">
+    <div class="spinner-lg"></div>
+    <p class="text-white font-semibold text-lg animate-pulse">Loading AttendX…</p>
+  </div>
+</div>
+
+<script src="script.js"></script>
+</body>
+</html>
